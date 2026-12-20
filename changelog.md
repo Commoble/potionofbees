@@ -1,3 +1,7 @@
+# 26.4.1.0
+* Updated to MC 26.4.1
+* Summoned bees are now smaller and have less life
+
 # 26.3.0.0
 * Updated to MC 26.3
 * Splash and Lingering Potions of Bees can now be made by brewing honeycomb blocks with awkward splash/lingering potions (in addition to the existing recipes)

@@ -2,11 +2,11 @@ package commoble.potionofbees;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 
-import commoble.potionofbees.client.ClientProxy;
 import net.minecraft.core.Registry;
-import net.minecraft.core.dispenser.ProjectileDispenseBehavior;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -23,12 +23,9 @@ import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.consume_effects.ConsumeEffect;
-import net.minecraft.world.level.block.DispenserBlock;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -73,36 +70,33 @@ public class PotionOfBeesMod
 			.food(Foods.HONEY_BOTTLE, new Consumable(
 				1.6F,
 				ItemUseAnimation.DRINK,
-				SoundEvents.GENERIC_DRINK,
+				Optional.of(SoundEvents.GENERIC_DRINK),
 				false,
 				List.of(BeesConsumeEffect.INSTANCE))));
 	public static final DeferredHolder<Item, ThrowableItem> SPLASH_POTION_OF_BEES_ITEM = ITEMS.registerItem(
 		Names.SPLASH_POTION_OF_BEES,
 		props -> new ThrowableItem(
-			props,
+			props
+				.dispensed(DispenseBehaviorIds.DEFAULT_PROJECTILE),
 			() -> SoundEvents.SPLASH_POTION_THROW,
 			SplashPotionOfBeesEntity::throwFromThrower,
 			SplashPotionOfBeesEntity::throwFromPosition));
 	public static final DeferredHolder<Item, ThrowableItem> LINGERING_POTION_OF_BEES_ITEM = ITEMS.registerItem(
 		Names.LINGERING_POTION_OF_BEES,
 		props -> new ThrowableItem(
-			props,
+			props
+				.dispensed(DispenseBehaviorIds.DEFAULT_PROJECTILE),
 			() -> SoundEvents.LINGERING_POTION_THROW,
 			LingeringPotionOfBeesEntity::throwFromThrower,
 			LingeringPotionOfBeesEntity::throwFromPosition));
 	public static final DeferredHolder<MobEffect, EvanescenceEffect> EVANESCENCE_EFFECT = MOB_EFFECTS.register(Names.EVANESCENCE, () -> new EvanescenceEffect(MobEffectCategory.HARMFUL, 0));
 	
 	public PotionOfBeesMod(IEventBus modBus)
-	{
-		final IEventBus forgeBus = NeoForge.EVENT_BUS;
-		
+	{		
 		modBus.addListener(this::onBuildCreativeTabs);
-		modBus.addListener(this::onCommonSetup);
-		
-		ClientProxy.subscribeClientEvents(modBus, forgeBus);
 	}
 	
-	private static <T> DeferredRegister<T> defreg(ResourceKey<Registry<T>> registryKey)
+	public static <T> DeferredRegister<T> defreg(ResourceKey<Registry<T>> registryKey)
 	{
 		IEventBus modBus = Objects.requireNonNull(ModList.get().getModContainerById(MODID).get().getEventBus());
 		DeferredRegister<T> register = DeferredRegister.create(registryKey, MODID);
@@ -110,7 +104,7 @@ public class PotionOfBeesMod
 		return register;
 	}
 	
-	private static <R extends DeferredRegister<?>> R defreg(Function<String,R> defregFactory)
+	public static <R extends DeferredRegister<?>> R defreg(Function<String,R> defregFactory)
 	{
 		IEventBus modBus = Objects.requireNonNull(ModList.get().getModContainerById(MODID).get().getEventBus());
 		R register = defregFactory.apply(MODID);
@@ -126,17 +120,6 @@ public class PotionOfBeesMod
 			event.accept(SPLASH_POTION_OF_BEES_ITEM.get());
 			event.accept(LINGERING_POTION_OF_BEES_ITEM.get());
 		}
-	}
-	
-	private void onCommonSetup(FMLCommonSetupEvent event)
-	{
-		event.enqueueWork(this::afterCommonSetup); // run unthreadsafe stuff on main thread
-	}
-	
-	private void afterCommonSetup()
-	{
-		DispenserBlock.registerBehavior(SPLASH_POTION_OF_BEES_ITEM.get(), new ProjectileDispenseBehavior(SPLASH_POTION_OF_BEES_ITEM.get()));
-		DispenserBlock.registerBehavior(LINGERING_POTION_OF_BEES_ITEM.get(), new ProjectileDispenseBehavior(LINGERING_POTION_OF_BEES_ITEM.get()));
 	}
 	
 	public static Identifier id(String path)
